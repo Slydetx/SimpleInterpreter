@@ -58,4 +58,13 @@ public class InterpreterRegressionTest {
     assertEquals(1, variables.get("y"));
     assertEquals(0, variables.get("z"));
   }
+
+  @Test
+  void test_issue16_functionWithoutReturn_usableInExpressions() {
+    Map<String, Object> variables =run("""
+                fun f(n) { return 1, n = 99, return 3 }
+                r = f(0)
+            """);
+    assertEquals(1, variables.get("r"));
+  }
 }

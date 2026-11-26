@@ -61,8 +61,10 @@ public class TreeInterpreter {
     Map<String, Object> parametersToArguments = evaluatesArguments(functionNode, node);
 
     memory.pushStackFrame(parametersToArguments);
+    Object evaluatedFunctionResult = executeFunction(functionNode);
+    memory.popStackFrame();
 
-    return executeFunction(functionNode);
+    return evaluatedFunctionResult;
   }
 
   /** Evaluates each argument expression and maps it to its corresponding parameter name. */
@@ -86,25 +88,29 @@ public class TreeInterpreter {
 
   /**
    * Executes the function body statement by statement.
-   * Returns if a statement returns a non-null value.
-   * The stack frame is always popped at the end.
+   *
+   * <p>Statements signal a {@code return} through their evaluated value: a
+   * {@code null} result means the statement was a pure side effect (an
+   * assignment, a nested definition, a loop that ran to completion), while a
+   * non-null result means a {@code return} was reached. The first non-null
+   * result therefore ends the body and becomes the function's value.
+   *
+   * <p>Assumes the caller has already pushed the stack frame for this call and
+   * is responsible for popping it.
+   *
+   * @return the returned value, or {@code 0} if the body never returns
    */
   private Object executeFunction(FunctionNode functionNode) {
 
-    int evaluatedFunctionResult = 0;
+    for (InterpreterNode statement : functionNode.body) {
+      Object statementResult = evaluate(statement);
 
-      for (InterpreterNode statement : functionNode.body) {
-        Object statementResult = evaluate(statement);
-
-        // If the statementResult is null then it's a side effect statement
-        // If not, then we return statement occurred
-
-        if (statementResult != null)
-          evaluatedFunctionResult = (Integer) statementResult;
+      if (statementResult != null) {
+        return statementResult;
       }
+    }
 
-      memory.popStackFrame();
-    return evaluatedFunctionResult;
+    return 0;
   }
 
   /** Registers a function definition in memory. */

@@ -1,5 +1,6 @@
 package com;
 
+import com.interpreter.InterpreterMemoryReader;
 import com.interpreter.TreeInterpreter;
 import com.tokenizer.Tokenizer;
 import com.parser.Parser;
@@ -34,7 +35,9 @@ public class Program {
 
             treeInterpreter.evaluate(parser.root);
         }
-        treeInterpreter.memory.printMemory();
+
+        InterpreterMemoryReader imr = new InterpreterMemoryReader(treeInterpreter.memory);
+        imr.printMemory();
 
         return this;
     }
