@@ -105,13 +105,13 @@ public class InterpreterMemory {
         if (variableValue != null) {
             return variableValue;
         }
-
         variableValue = (Integer) globalVariablesToValues.get(variableName);
 
         if (variableValue != null) {
             return variableValue;
         }
 
+        //Assumes that null is not a valid variable value in the language
         throw new InterpreterException(
                 "Invalid variable: " + variableName
         );

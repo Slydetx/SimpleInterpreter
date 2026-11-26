@@ -86,27 +86,24 @@ public class TreeInterpreter {
 
   /**
    * Executes the function body statement by statement.
-   * Returns if a ReturnException is caught.
-   * The stack frame is always popped in the 'finally' block.
+   * Returns if a statement returns a non-null value.
+   * The stack frame is always popped at the end.
    */
   private Object executeFunction(FunctionNode functionNode) {
 
     Integer evaluatedFunctionResult = null;
 
-    try {
       for (InterpreterNode statement : functionNode.body) {
         Object statementResult = evaluate(statement);
+
+        // If the statementResult is null then it's a side effect statement
+        // If not, then we return statement occurred
+
         if (statementResult != null)
           evaluatedFunctionResult = (Integer) statementResult;
       }
-    } catch (ReturnException e) {
-      return e.returnValue();
-
-    } finally {
 
       memory.popStackFrame();
-
-    }
     return evaluatedFunctionResult;
   }
 
@@ -120,26 +117,18 @@ public class TreeInterpreter {
    * Evaluates the condition and executes the appropriate branch, returning its
    * result.
    */
-  private Void evaluateWhile(WhileNode node) {
+  private Object evaluateWhile(WhileNode node) {
 
     while (isTrue(evaluate(node.condition))) {
       for (InterpreterNode statement : node.body) {
-        // The result of evaluate(statement) is intentionally ignored for normal
-        // statements.
-        // However, when a 'return' occurs inside the while body, the return value has
-        // nowhere to go: the while loop keeps running (debugger confirmed: values are
-        // correct at the point of return, but execution continues into the next
-        // iteration).
-        // A non-null result reliably signals a 'return' since bare expressions as
-        // statements
-        // are not supported in the language.
-        // ReturnException is thrown and propagates to evaluateFunctionCall which
-        // catches it
 
         Object evaluatedStatement = evaluate(statement);
 
+        // If the statementResult is null then it's a side effect statement
+        // If not, then we return statement occurred
+
         if (evaluatedStatement != null) {
-          throw new ReturnException(evaluatedStatement);
+          return evaluatedStatement;
         }
       }
     }
