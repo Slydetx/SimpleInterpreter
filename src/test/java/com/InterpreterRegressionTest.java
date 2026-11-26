@@ -3,6 +3,8 @@ package com;
 import com.interpreter.InterpreterException;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
+
 import static com.ProgramRunner.run;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,5 +35,27 @@ public class InterpreterRegressionTest {
             fun f(a) { return a }
             r = f(1, 2)
             """));
+  }
+
+  @Test
+  void test_issue15_functionWithoutReturn_yieldsZero() {
+    Map<String, Object> variables = run("""
+                fun v(a) { a = 1 }
+                x = v(0)
+            """);
+    assertEquals(0, variables.get("x"));
+  }
+
+  @Test
+  void test_issue15_functionWithoutReturn_usableInExpressions() {
+    Map<String, Object> variables =run("""
+                fun v(a) { a = 1 }
+                x = v(0) + 1
+                y = v(0) == 0
+                z = v(0) == 1
+            """);
+    assertEquals(1, variables.get("x"));
+    assertEquals(1, variables.get("y"));
+    assertEquals(0, variables.get("z"));
   }
 }

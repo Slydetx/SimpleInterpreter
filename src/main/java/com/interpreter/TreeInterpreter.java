@@ -91,7 +91,7 @@ public class TreeInterpreter {
    */
   private Object executeFunction(FunctionNode functionNode) {
 
-    Integer evaluatedFunctionResult = null;
+    int evaluatedFunctionResult = 0;
 
       for (InterpreterNode statement : functionNode.body) {
         Object statementResult = evaluate(statement);
