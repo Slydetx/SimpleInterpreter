@@ -76,8 +76,9 @@ class TokenConsumer {
     void matchAndConsume(TokenType tokenType) {
 
         if (matchesCurrent(tokenType)) consume();
+
         else {
-            throw new ParseException("Expected " + tokenType + " but got " + peekCurrentTokenType() + " at position " + index);
+            throw errorAtCurrentToken("Expected " + tokenType + " but got " + peekCurrentTokenType());
         }
 
     }
@@ -102,5 +103,21 @@ class TokenConsumer {
         String consumeAndGetFunctionName (Token currentToken) {
         matchAndConsume(TokenType.VAR);
         return currentToken.tokenValue;
+    }
+
+    /**
+     * Builds a ParseException for the current token, appending its position and
+     * the tokens read so far (up to and including the current one) as context.
+     * Returns the exception instead of throwing it, so call sites read
+     * {@code throw consumer.errorAtCurrentToken("...")}.
+     */
+    ParseException errorAtCurrentToken(String message) {
+
+        StringBuilder tokensReadSoFar = new StringBuilder();
+        for (int i = 0; i <= index && i < tokenList.size(); i++) {
+            tokensReadSoFar.append(" ").append(tokenList.get(i).tokenValue);
+        }
+
+        return new ParseException(message + " at position " + index + ":\n" + tokensReadSoFar);
     }
 }

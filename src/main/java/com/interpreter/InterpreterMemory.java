@@ -1,10 +1,12 @@
 package com.interpreter;
 
 import com.interpreterNodes.FunctionNode;
+import com.interpreterNodes.InterpreterNode;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Stack;
+import java.util.stream.Collectors;
 
 /**
  * Manages the runtime memory of the interpreter.<br>
@@ -16,27 +18,21 @@ import java.util.Stack;
  * </ul>
  *
  * Variable lookup checks the current stack frame first, then falls back to globals.
- * Stack frames are pushed on function entry and popped on exit (always via finally).
+ * Stack frames are pushed on function entry and popped once the body returns
+ * normally. There is no unwinding on failure: an {@link InterpreterException}
+ * escaping a function body aborts the whole program, so the frames it left
+ * behind are never observed.
  */
 public class InterpreterMemory {
     public Stack<Map<String, Object>> callStack = new Stack<>();
     public Map<String, Object> globalVariablesToValues = new HashMap<>();
     public Map<String, FunctionNode> variablesToFunctions = new HashMap<>();
 
-    /** Prints all global variables to stdout in "key: value" format. */
-    public void printMemory() {
 
-        for (Map.Entry<String, Object> entry : this.globalVariablesToValues.entrySet()) {
-
-            String key = entry.getKey();
-            Integer value = (Integer) entry.getValue();
-
-            System.out.println(key + ": " + value);
-
-        }
-    }
     /**
-     * Pushes a new stack frame with the given parameters onto the call stack. */
+     * Discards the current stack frame, restoring the caller's frame as the one
+     * variable lookups see.
+     */
     void popStackFrame() {
         this.callStack.pop();
     }
@@ -61,7 +57,13 @@ public class InterpreterMemory {
         return function;
     }
 
-    /** Stores a function definition in the function table. */
+    /**
+     * Pushes a new stack frame holding the given parameter-to-argument
+     * bindings, making them the local variables of the call about to run.
+     *
+     * <p>The bindings are copied, so assignments inside the function body
+     * cannot write back into the caller's map.
+     */
     void pushStackFrame(Map<String, Object> parametersToArguments) {
         callStack.push(new HashMap<>(parametersToArguments));
     }
@@ -105,13 +107,13 @@ public class InterpreterMemory {
         if (variableValue != null) {
             return variableValue;
         }
-
         variableValue = (Integer) globalVariablesToValues.get(variableName);
 
         if (variableValue != null) {
             return variableValue;
         }
 
+        //Assumes that null is not a valid variable value in the language
         throw new InterpreterException(
                 "Invalid variable: " + variableName
         );

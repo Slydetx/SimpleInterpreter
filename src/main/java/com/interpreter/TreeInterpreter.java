@@ -61,8 +61,10 @@ public class TreeInterpreter {
     Map<String, Object> parametersToArguments = evaluatesArguments(functionNode, node);
 
     memory.pushStackFrame(parametersToArguments);
+    Object evaluatedFunctionResult = executeFunction(functionNode);
+    memory.popStackFrame();
 
-    return executeFunction(functionNode);
+    return evaluatedFunctionResult;
   }
 
   /** Evaluates each argument expression and maps it to its corresponding parameter name. */
@@ -86,28 +88,29 @@ public class TreeInterpreter {
 
   /**
    * Executes the function body statement by statement.
-   * Returns if a ReturnException is caught.
-   * The stack frame is always popped in the 'finally' block.
+   *
+   * <p>Statements signal a {@code return} through their evaluated value: a
+   * {@code null} result means the statement was a pure side effect (an
+   * assignment, a nested definition, a loop that ran to completion), while a
+   * non-null result means a {@code return} was reached. The first non-null
+   * result therefore ends the body and becomes the function's value.
+   *
+   * <p>Assumes the caller has already pushed the stack frame for this call and
+   * is responsible for popping it.
+   *
+   * @return the returned value, or {@code 0} if the body never returns
    */
   private Object executeFunction(FunctionNode functionNode) {
 
-    Integer evaluatedFunctionResult = null;
+    for (InterpreterNode statement : functionNode.body) {
+      Object statementResult = evaluate(statement);
 
-    try {
-      for (InterpreterNode statement : functionNode.body) {
-        Object statementResult = evaluate(statement);
-        if (statementResult != null)
-          evaluatedFunctionResult = (Integer) statementResult;
+      if (statementResult != null) {
+        return statementResult;
       }
-    } catch (ReturnException e) {
-      return e.returnValue();
-
-    } finally {
-
-      memory.popStackFrame();
-
     }
-    return evaluatedFunctionResult;
+
+    return 0;
   }
 
   /** Registers a function definition in memory. */
@@ -120,26 +123,18 @@ public class TreeInterpreter {
    * Evaluates the condition and executes the appropriate branch, returning its
    * result.
    */
-  private Void evaluateWhile(WhileNode node) {
+  private Object evaluateWhile(WhileNode node) {
 
     while (isTrue(evaluate(node.condition))) {
       for (InterpreterNode statement : node.body) {
-        // The result of evaluate(statement) is intentionally ignored for normal
-        // statements.
-        // However, when a 'return' occurs inside the while body, the return value has
-        // nowhere to go: the while loop keeps running (debugger confirmed: values are
-        // correct at the point of return, but execution continues into the next
-        // iteration).
-        // A non-null result reliably signals a 'return' since bare expressions as
-        // statements
-        // are not supported in the language.
-        // ReturnException is thrown and propagates to evaluateFunctionCall which
-        // catches it
 
         Object evaluatedStatement = evaluate(statement);
 
+        // If the statementResult is null then it's a side effect statement
+        // If not, then we return statement occurred
+
         if (evaluatedStatement != null) {
-          throw new ReturnException(evaluatedStatement);
+          return evaluatedStatement;
         }
       }
     }

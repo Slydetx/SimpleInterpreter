@@ -21,6 +21,7 @@ import java.util.List;
     TokenConsumer consumer;
     ExpressionParser expressionParser;
     public InterpreterNode root;
+    private int functionDepth = 0;
 
     public Parser(List<Token> tokenList) {
         this.consumer = new TokenConsumer(tokenList);
@@ -44,7 +45,7 @@ import java.util.List;
             case VAR -> {
                 AssignNode assignNode = new AssignNode();
                 assignNode.variable = parseVariableAndAssignSign(currentToken);
-                assignNode.variableValue = expressionParser.parseComparison();
+                assignNode.variableValue = expressionParser.parse();
                 return assignNode;
             }
 
@@ -72,11 +73,12 @@ import java.util.List;
             }
 
             case RETURN -> {
+                checkValidFunctionDepth();
                 consumer.matchAndConsume(TokenType.RETURN);
-                return expressionParser.parseExpression();
+                return expressionParser.parse();
 
             }
-            default -> throw new ParseException("Invalid statement");
+            default -> throw consumer.errorAtCurrentToken("Invalid statement");
 
         }
     }
@@ -84,7 +86,7 @@ import java.util.List;
     /** Consumes the given keyword token and parses the following comparison expression. */
     private InterpreterNode parseCondition(TokenType tokenType) {
         consumer.matchAndConsume(tokenType);
-        return expressionParser.parseComparison();
+        return expressionParser.parse();
     }
     private InterpreterNode parseIf() {
         return parseCondition(TokenType.IF);
@@ -172,9 +174,11 @@ import java.util.List;
         List<InterpreterNode> bodyStatements = new ArrayList<>();
 
         consumer.matchAndConsume(TokenType.LBRACE);
+        functionDepth++;
         bodyStatements.add(parseStatement());
         bodyStatements.addAll(parseCommaStatements());
         consumer.matchAndConsume(TokenType.RBRACE);
+        functionDepth--;
         return bodyStatements;
     }
 
@@ -183,5 +187,11 @@ import java.util.List;
         VariableNode variableNode = expressionParser.parseVariable(currentToken);
         consumer.matchAndConsume(TokenType.ASSIGN);
         return variableNode;
+    }
+
+    private void checkValidFunctionDepth() {
+        if (functionDepth == 0) {
+            throw consumer.errorAtCurrentToken("return outside of a function");
+        }
     }
 }
