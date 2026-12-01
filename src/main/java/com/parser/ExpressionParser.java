@@ -111,7 +111,7 @@ public class ExpressionParser {
             case TokenType.TRUE -> { consumer.matchAndConsume(TokenType.TRUE); return new ValueNode(1); }
             case TokenType.FALSE -> { consumer.matchAndConsume(TokenType.FALSE); return new ValueNode(0); }
 
-            default -> throw  new ParseException ("Unexpected value or variable token: " + consumer.peekCurrentTokenType());
+            default -> throw consumer.errorAtCurrentToken("Unexpected value or variable token: " + consumer.peekCurrentTokenType());
         }
     }
 

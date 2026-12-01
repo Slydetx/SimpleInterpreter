@@ -78,7 +78,7 @@ import java.util.List;
                 return expressionParser.parseComparison();
 
             }
-            default -> throw new ParseException("Invalid statement");
+            default -> throw consumer.errorAtCurrentToken("Invalid statement");
 
         }
     }
@@ -191,7 +191,7 @@ import java.util.List;
 
     private void checkValidFunctionDepth() {
         if (functionDepth == 0) {
-            throw new ParseException("return outside of a function");
+            throw consumer.errorAtCurrentToken("return outside of a function");
         }
     }
 }
