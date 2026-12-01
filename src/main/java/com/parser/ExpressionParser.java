@@ -11,11 +11,14 @@ import java.util.Set;
 /**
  * Parses expressions from the token list into AST nodes.<br>
  * <br>
+ * {@link #parse()} is the only entry point; Parser never calls a precedence
+ * level directly.<br>
+ * <br>
  * Uses recursive descent with the following precedence hierarchy (lowest to highest):<br>
- *   parseComparison → parseExpression → parseTerm → parseFactor<br>
+ *   parse → parseComparison → parseAdditive → parseTerm → parseFactor<br>
  * <br>
  * - parseComparison handles {@code ==, !=, <, <=, >, >=}<br>
- * - parseExpression handles + and - <br>
+ * - parseAdditive   handles + and - <br>
  * - parseTerm       handles * and / <br>
  * - parseFactor     handles literals, variables, function calls, parentheses<br>
  */
@@ -36,9 +39,11 @@ public class ExpressionParser {
         this.consumer = consumer;
     }
 
+    /** Parses a full expression, starting at the lowest-precedence level. */
     InterpreterNode parse() {
         return parseComparison();
     }
+
     /**
      * Parses a comparison expression (e.g., x > 10, n <= 0). <br>
      * If no comparison operator is found, returns the left side directly as a passthrough. <br>
