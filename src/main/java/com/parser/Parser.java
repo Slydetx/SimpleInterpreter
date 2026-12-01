@@ -45,7 +45,7 @@ import java.util.List;
             case VAR -> {
                 AssignNode assignNode = new AssignNode();
                 assignNode.variable = parseVariableAndAssignSign(currentToken);
-                assignNode.variableValue = expressionParser.parseComparison();
+                assignNode.variableValue = expressionParser.parse();
                 return assignNode;
             }
 
@@ -75,7 +75,7 @@ import java.util.List;
             case RETURN -> {
                 checkValidFunctionDepth();
                 consumer.matchAndConsume(TokenType.RETURN);
-                return expressionParser.parseComparison();
+                return expressionParser.parse();
 
             }
             default -> throw consumer.errorAtCurrentToken("Invalid statement");
@@ -86,7 +86,7 @@ import java.util.List;
     /** Consumes the given keyword token and parses the following comparison expression. */
     private InterpreterNode parseCondition(TokenType tokenType) {
         consumer.matchAndConsume(tokenType);
-        return expressionParser.parseComparison();
+        return expressionParser.parse();
     }
     private InterpreterNode parseIf() {
         return parseCondition(TokenType.IF);

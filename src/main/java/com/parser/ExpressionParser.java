@@ -36,13 +36,16 @@ public class ExpressionParser {
         this.consumer = consumer;
     }
 
+    InterpreterNode parse() {
+        return parseComparison();
+    }
     /**
      * Parses a comparison expression (e.g., x > 10, n <= 0). <br>
      * If no comparison operator is found, returns the left side directly as a passthrough. <br>
      */
-    InterpreterNode parseComparison() {
+    private InterpreterNode parseComparison() {
 
-        InterpreterNode leftNode = parseExpression();
+        InterpreterNode leftNode = parseAdditive();
 
         // getCurrentTokenType() returns null when the index is past the end of the token list
         if (consumer.peekCurrentTokenType() == null || !COMPARISON_TOKENS.contains(consumer.peekCurrentTokenType())) {
@@ -50,13 +53,13 @@ public class ExpressionParser {
         }
 
         Operator operator = consumer.consumeBinOperator(COMPARISON_TOKENS);
-        InterpreterNode rightNode = parseExpression();
+        InterpreterNode rightNode = parseAdditive();
         return new BinaryOpNode(leftNode,rightNode,operator);
 
     }
 
     /** Parses addition and subtraction, looping to handle chains like a + b + c. */
-    InterpreterNode parseExpression() {
+    private InterpreterNode parseAdditive() {
 
         InterpreterNode leftNode = parseTerm();
 
@@ -118,7 +121,7 @@ public class ExpressionParser {
     /** Consumes a parenthesized expression and returns the inner node. */
     private InterpreterNode parseParenthesis() {
         consumer.matchAndConsume(TokenType.LPAR);
-        InterpreterNode evaluatedExpression = parseExpression();
+        InterpreterNode evaluatedExpression = parseAdditive();
         consumer.matchAndConsume(TokenType.RPAR);
         return evaluatedExpression;
 
@@ -132,7 +135,7 @@ public class ExpressionParser {
 
         while (checkIsValidArgument()){
 
-            arguments.add(parseExpression());
+            arguments.add(parseAdditive());
 
             if (consumer.peekCurrentTokenType() == TokenType.COMMA) {
                 consumer.matchAndConsume(TokenType.COMMA);
