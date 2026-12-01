@@ -1,6 +1,7 @@
 package com;
 
 import com.interpreter.InterpreterException;
+import com.parser.ParseException;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -67,4 +68,31 @@ public class InterpreterRegressionTest {
             """);
     assertEquals(1, variables.get("r"));
   }
+
+  @Test
+  void test_issue17_topLevelReturn_throws() {
+    assertThrows(ParseException.class,
+            () -> run("""
+            return 5
+            """));
+  }
+
+  @Test
+  void test_issue17_returnInTopLevelLoop_throws() {
+    assertThrows(ParseException.class,
+            () -> run("""
+            while 1 > 0 do return 5
+            """));
+  }
+
+  @Test
+  void test_issue17_returnInLoopInsideFunction_works() {
+    Map<String, Object> variables =run("""
+                fun f(n) { while 1 > 0 do return n }
+                x = f(3)
+            """);
+    assertEquals(3, variables.get("x"));
+  }
+
+
 }

@@ -21,6 +21,7 @@ import java.util.List;
     TokenConsumer consumer;
     ExpressionParser expressionParser;
     public InterpreterNode root;
+    private int functionDepth = 0;
 
     public Parser(List<Token> tokenList) {
         this.consumer = new TokenConsumer(tokenList);
@@ -72,8 +73,9 @@ import java.util.List;
             }
 
             case RETURN -> {
+                checkValidFunctionDepth();
                 consumer.matchAndConsume(TokenType.RETURN);
-                return expressionParser.parseExpression();
+                return expressionParser.parseComparison();
 
             }
             default -> throw new ParseException("Invalid statement");
@@ -172,9 +174,11 @@ import java.util.List;
         List<InterpreterNode> bodyStatements = new ArrayList<>();
 
         consumer.matchAndConsume(TokenType.LBRACE);
+        functionDepth++;
         bodyStatements.add(parseStatement());
         bodyStatements.addAll(parseCommaStatements());
         consumer.matchAndConsume(TokenType.RBRACE);
+        functionDepth--;
         return bodyStatements;
     }
 
@@ -183,5 +187,11 @@ import java.util.List;
         VariableNode variableNode = expressionParser.parseVariable(currentToken);
         consumer.matchAndConsume(TokenType.ASSIGN);
         return variableNode;
+    }
+
+    private void checkValidFunctionDepth() {
+        if (functionDepth == 0) {
+            throw new ParseException("return outside of a function");
+        }
     }
 }
